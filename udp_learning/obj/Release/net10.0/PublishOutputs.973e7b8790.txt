@@ -1,0 +1,5 @@
+D:\udp_learning\udp_learning\bin\Release\net10.0\publish\udp_learning.exe
+D:\udp_learning\udp_learning\bin\Release\net10.0\publish\udp_learning.dll
+D:\udp_learning\udp_learning\bin\Release\net10.0\publish\udp_learning.deps.json
+D:\udp_learning\udp_learning\bin\Release\net10.0\publish\udp_learning.runtimeconfig.json
+D:\udp_learning\udp_learning\bin\Release\net10.0\publish\udp_learning.pdb
