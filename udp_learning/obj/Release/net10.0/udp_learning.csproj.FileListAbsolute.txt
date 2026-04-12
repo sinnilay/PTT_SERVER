@@ -1,0 +1,14 @@
+D:\udp_learning\udp_learning\bin\Release\net10.0\udp_learning.exe
+D:\udp_learning\udp_learning\bin\Release\net10.0\udp_learning.deps.json
+D:\udp_learning\udp_learning\bin\Release\net10.0\udp_learning.runtimeconfig.json
+D:\udp_learning\udp_learning\bin\Release\net10.0\udp_learning.dll
+D:\udp_learning\udp_learning\bin\Release\net10.0\udp_learning.pdb
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.GeneratedMSBuildEditorConfig.editorconfig
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.AssemblyInfoInputs.cache
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.AssemblyInfo.cs
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.csproj.CoreCompileInputs.cache
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.dll
+D:\udp_learning\udp_learning\obj\Release\net10.0\refint\udp_learning.dll
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.pdb
+D:\udp_learning\udp_learning\obj\Release\net10.0\udp_learning.genruntimeconfig.cache
+D:\udp_learning\udp_learning\obj\Release\net10.0\ref\udp_learning.dll

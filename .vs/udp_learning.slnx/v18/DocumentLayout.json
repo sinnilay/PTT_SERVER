@@ -1,0 +1,156 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\udp_learning\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\udpprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\udpprocess.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\mysqlclass.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\mysqlclass.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\databaseinitializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\databaseinitializer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\udp_learning.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\udp_learning.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|d:\\udp_learning\\udp_learning\\user.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{C80C126D-2C51-6E6F-80CA-9B9FECA142F1}|udp_learning\\udp_learning.csproj|solutionrelative:udp_learning\\user.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 11,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:129:0:{1fc202d4-d401-403c-9834-5b218574bb67}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:128:0:{13b12e3e-c1b4-4539-9371-4fe9a0d523fc}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{40ea2e6b-2121-4bb8-a43e-c83c04b51041}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "DatabaseInitializer.cs",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\DatabaseInitializer.cs",
+              "RelativeDocumentMoniker": "udp_learning\\DatabaseInitializer.cs",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\DatabaseInitializer.cs",
+              "RelativeToolTip": "udp_learning\\DatabaseInitializer.cs",
+              "ViewState": "AgIAACoAAAAAAAAAAAAowD8AAAAVAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-12T12:00:05.936Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "MySqlClass.cs",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\MySqlClass.cs",
+              "RelativeDocumentMoniker": "udp_learning\\MySqlClass.cs",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\MySqlClass.cs",
+              "RelativeToolTip": "udp_learning\\MySqlClass.cs",
+              "ViewState": "AgIAAEkAAAAAAAAAAAAcwEwAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-12T05:35:59.227Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "User.cs",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\User.cs",
+              "RelativeDocumentMoniker": "udp_learning\\User.cs",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\User.cs",
+              "RelativeToolTip": "udp_learning\\User.cs",
+              "ViewState": "AgIAAAEAAAAAAAAAAAD4vxIAAAArAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-11T06:56:47.923Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "udp_learning.csproj",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\udp_learning.csproj",
+              "RelativeDocumentMoniker": "udp_learning\\udp_learning.csproj",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\udp_learning.csproj",
+              "RelativeToolTip": "udp_learning\\udp_learning.csproj",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAhAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-04-08T22:25:38.687Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "udpprocess.cs",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\udpprocess.cs",
+              "RelativeDocumentMoniker": "udp_learning\\udpprocess.cs",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\udpprocess.cs",
+              "RelativeToolTip": "udp_learning\\udpprocess.cs",
+              "ViewState": "AgIAABMAAAAAAAAAAAAjwCYAAAAOAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-05T15:46:54.885Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Program.cs",
+              "DocumentMoniker": "D:\\udp_learning\\udp_learning\\Program.cs",
+              "RelativeDocumentMoniker": "udp_learning\\Program.cs",
+              "ToolTip": "D:\\udp_learning\\udp_learning\\Program.cs",
+              "RelativeToolTip": "udp_learning\\Program.cs",
+              "ViewState": "AgIAAB8AAAAAAAAAAAAgwCYAAAAXAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-04-05T15:42:34.721Z",
+              "EditorCaption": ""
+            }
+          ]
+        },
+        {
+          "DockedWidth": 98,
+          "SelectedChildIndex": -1,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:1:0:{e8034f19-ab72-4f06-83fd-f6832b41aa63}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
