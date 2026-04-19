@@ -1,2 +1,0 @@
-C:\Users\NILAY SINGH\Desktop\udp_learning\udp_learning\bin\Release\net10.0\win-x64\publish\udp_learning.pdb
-C:\Users\NILAY SINGH\Desktop\udp_learning\udp_learning\bin\Release\net10.0\win-x64\publish\udp_learning.exe
