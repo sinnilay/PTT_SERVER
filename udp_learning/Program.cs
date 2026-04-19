@@ -8,17 +8,19 @@ using System.Globalization;
 using udp_learning;
 class Program
 {
-  
+    public static String pass;
     static void Main(string[] args)
     {
 
         Console.WriteLine("THE UDP SERVER LOADING...........");
         DatabaseInitializer dbInt = new DatabaseInitializer();
+        
        
         while(true)
         {
             Console.WriteLine("Enter your mysql password::");
             String dbpassword = Console.ReadLine();
+            pass=dbpassword;
             try
             {
                 dbInt.Initialize(dbpassword);
@@ -31,7 +33,7 @@ class Program
             }
         }
         udpprocess udp = new udpprocess();
-        readAppUsersFromDatabase();
+       // readAppUsersFromDatabase();
         Console.ReadLine();
 
         //udp.init();
@@ -51,7 +53,7 @@ class Program
 
     public static void readAppUsersFromDatabase()
     {
-        string connStr = "server=localhost;database=pttusers;uid=root;pwd=nilay@8318;";
+        string connStr = $"server=localhost;database=pttusers;uid=root;pwd={pass};";
         MySqlService db = new MySqlService(connStr);
         try {
         var ds = db.ExecuteSelect("SELECT * FROM users");

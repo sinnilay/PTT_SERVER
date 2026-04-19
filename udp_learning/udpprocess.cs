@@ -12,7 +12,7 @@ namespace udp_learning
     {
         private System.Timers.Timer? durationTimer;
         string ip = "";
-        int port = 8080;
+       // int port = 8080;
         bool isConnected = false;
         public byte CANNECT_COMMAND=0x81;
         public byte CANNECT_COMMAND_REPLY=0x82;
@@ -29,17 +29,19 @@ namespace udp_learning
        // IPEndPoint localIpaddr = new IPEndPoint(IPAddress.Any, 0);
         private UdpClient udpclient;
         private IPEndPoint remoteIpaddr;
+        bool isuser;
 
         // private int localport = 8
-        public udpprocess(int port=5051 ,bool isuser=false)
+        public udpprocess(int port=5051 ,bool _isuser=false)
         {
             Console.WriteLine($"Hello from the udpprocess class::: {port}");
             udpclient = new UdpClient(port);
             //Console.WriteLine("Enter the remote IP address:");
             //ip = Console.ReadLine();
-          //  remoteIpaddr = new IPEndPoint(IPAddress.Any, port);
-      //      if (isuser)  InitDurationTimer();
-           // InitDurationTimer();
+            //  remoteIpaddr = new IPEndPoint(IPAddress.Any, port);
+            //      if (isuser)  InitDurationTimer();
+            // InitDurationTimer();
+            isuser = _isuser;
             StartListening();
         }
         public void AssignDelegates( Action<byte[]> processPacket)
@@ -102,20 +104,37 @@ namespace udp_learning
                     {
                         byte command = data[0];
                         Console.WriteLine($"Received command: 0x{command:X2}");
-                        if (command == CANNECT_COMMAND_REPLY)
-                        {
-                            Console.WriteLine("Received ACK (0x82)");
-                            heathCheckTime= DateTime.Now;
-                            isConnected = true;
-                        }
                         if (command == CANNECT_COMMAND)
                         {
                             remoteIpaddr = new IPEndPoint(result.RemoteEndPoint.Address, result.RemoteEndPoint.Port);
                             //Console.WriteLine("Received ACK (0x82)");
                             //heathCheckTime = DateTime.Now;
                             //isConnected = true;
-                            ProcessPacket(data);
+                            Console.WriteLine($"isuser {isuser}");
+                            ProcessPacket?.Invoke(data);
+                            // don't fall through to other forwarding code for the same packet
+                            continue;
+
                         }
+                        if (isuser)
+                        {
+
+                            ProcessPacket?.Invoke(data);
+                        }
+                        if (command == CANNECT_COMMAND_REPLY)
+                        {
+                            Console.WriteLine("Received ACK (0x82)");
+                            heathCheckTime= DateTime.Now;
+                            isConnected = true;
+                        }
+                        //if (command == CANNECT_COMMAND)
+                        //{
+                        //    remoteIpaddr = new IPEndPoint(result.RemoteEndPoint.Address, result.RemoteEndPoint.Port);
+                        //    //Console.WriteLine("Received ACK (0x82)");
+                        //    //heathCheckTime = DateTime.Now;
+                        //    //isConnected = true;
+                        //    ProcessPacket(data);
+                        //}
                         if (command == loginRequestCommand)
                         {
                             remoteIpaddr=new IPEndPoint(result.RemoteEndPoint.Address, result.RemoteEndPoint.Port);
@@ -123,12 +142,12 @@ namespace udp_learning
                             authenticatebyusername(data);
                             //ProcessPacket(data);
                         }
-                        if (command == HEATH_REQUEST_COMMAND_REPLY)
-                        {
-                            heathCheckTime = DateTime.Now;
-                            Console.WriteLine("Received heathreply (0x84)");
+                       // if (command == HEATH_REQUEST_COMMAND_REPLY)
+                       // {
+                           // heathCheckTime = DateTime.Now;
+                          //  Console.WriteLine("Received heathreply (0x84)");
                            // isConnected = true;
-                        }
+                       // }
                     }
                 }
                 catch (Exception ex)
@@ -219,7 +238,7 @@ namespace udp_learning
                     if (storedPassword == password)
                     {
                         Console.WriteLine("✅ Authentication successful");
-
+                        var user = new User(username, storedPassword, localport);
                         SendLoginSuccess(username, localport);
                     }
                     else
@@ -285,6 +304,10 @@ namespace udp_learning
             udpclient.Send(buffer, buffer.Length, remoteIpaddr);
             Console.WriteLine($"{command}data send sucessfully");
            
+        }
+
+        public void close (){ 
+            udpclient.Close(); 
         }
     }
 }

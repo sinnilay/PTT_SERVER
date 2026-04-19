@@ -560,11 +560,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "D:\\udp_learning\\udp_learning\\udp_learning.csproj",
+      "projectUniqueName": "C:\\Users\\NILAY SINGH\\Desktop\\udp_learning\\udp_learning\\udp_learning.csproj",
       "projectName": "udp_learning",
-      "projectPath": "D:\\udp_learning\\udp_learning\\udp_learning.csproj",
+      "projectPath": "C:\\Users\\NILAY SINGH\\Desktop\\udp_learning\\udp_learning\\udp_learning.csproj",
       "packagesPath": "C:\\Users\\NILAY SINGH\\.nuget\\packages\\",
-      "outputPath": "D:\\udp_learning\\udp_learning\\obj\\",
+      "outputPath": "C:\\Users\\NILAY SINGH\\Desktop\\udp_learning\\udp_learning\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
