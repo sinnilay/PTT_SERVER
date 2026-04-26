@@ -22,23 +22,29 @@ namespace udp_learning
         public User(string username, string password, int localport)
         {
             this.username = username;
-            this.password = password;
+            this.password = password; 
             this.localport = localport;
             udp = new udpprocess(localport,true);
             udp.AssignDelegates(this.processUdpPacket);
         }
 
-        public void processUdpPacket(byte[] data)
+        public void processUdpPacket(byte data)
         {
 
-            if (data[0] == CANNECT_COMMAND)
+            if (data == CANNECT_COMMAND)
             {
-                udp.Send_Command_Packet(CANNECT_COMMAND_REPLY); ; // Send a reply indicating successful connection
+                udpPacket s_udpPacket = new udpPacket();
+                s_udpPacket.cmd = CANNECT_COMMAND_REPLY;
+                s_udpPacket.seqno = 01;
+                s_udpPacket.length = 0;
+                s_udpPacket.data= new byte[0];
+
+                udp.Send_Packet(s_udpPacket.Tobytearray(), CANNECT_COMMAND_REPLY) ; // Send a reply indicating successful connection
                 isConnected = true;
                 heathCheckTime = DateTime.Now;
                 InitDurationTimer(); // Start the timer to manage connection duration and health checks
             }
-            if (data[0] == HEALTH_REQUEST_REPLY)
+            if (data == HEALTH_REQUEST_REPLY)
             {
                 Console.WriteLine($"Received health Reply for user {username} on port {localport}");
                 heathCheckTime = DateTime.Now;
@@ -80,7 +86,13 @@ namespace udp_learning
                 else
                 {
                     Console.WriteLine("sending health request command.");
-                    udp.Send_Command_Packet(HEALTH_REQUEST_COMMAND);
+                    udpPacket s_udpPacket=new udpPacket();
+                    s_udpPacket.cmd = HEALTH_REQUEST_COMMAND;
+                    s_udpPacket.seqno = 02;
+                    s_udpPacket.length = 0;
+                    s_udpPacket.data = new byte[0];
+
+                    udp.Send_Packet(s_udpPacket.Tobytearray(),HEALTH_REQUEST_COMMAND);
                     isConnected = true;
                 }
                 //Console.WriteLine("Already connected.");

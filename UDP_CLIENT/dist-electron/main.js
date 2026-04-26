@@ -18,17 +18,21 @@ function udplogin(logindata) {
 				});
 			}
 		}, 3e3);
-		const userBuffer = Buffer.from(username, "utf8");
-		const passBuffer = Buffer.from(password, "utf8");
-		const packetLength = 2 + userBuffer.length + 1 + passBuffer.length;
+		const data = password + " " + username;
+		const dataBuffer = Buffer.from(data, "utf8");
+		const packetLength = 9 + dataBuffer.length;
 		const packet = Buffer.alloc(packetLength);
+		const bufferlemgthPacket = Buffer.alloc(4);
+		const bufferseq = Buffer.alloc(4);
+		bufferseq.writeInt32LE(2);
+		bufferlemgthPacket.writeInt32LE(dataBuffer.length);
 		let offset = 0;
 		packet[offset++] = 33;
-		packet[offset++] = userBuffer.length;
-		userBuffer.copy(packet, offset);
-		offset += userBuffer.length;
-		packet[offset++] = passBuffer.length;
-		passBuffer.copy(packet, offset);
+		bufferlemgthPacket.copy(packet, offset);
+		offset += 4;
+		bufferseq.copy(packet, offset);
+		offset += 4;
+		dataBuffer.copy(packet, offset);
 		client.on("message", (msg, rinfo) => {
 			if (hasResponded) return;
 			const cmd = msg[0];

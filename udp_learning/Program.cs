@@ -32,7 +32,7 @@ class Program
                 
             }
         }
-        udpprocess udp = new udpprocess();
+        udpprocess udp = new udpprocess(pass:pass);
        // readAppUsersFromDatabase();
         Console.ReadLine();
 

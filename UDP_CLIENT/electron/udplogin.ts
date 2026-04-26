@@ -21,20 +21,29 @@ export function udplogin(logindata:logindata) {
         resolve({ success: false, message: 'Connection Timeout. Server did not respond.' });
       }
     }, 3000);
-
-    const userBuffer = Buffer.from(username, 'utf8');
-    const passBuffer = Buffer.from(password, 'utf8');
-    const packetLength = 1 + 1 + userBuffer.length + 1 + passBuffer.length;
+    const data = password+" "+username;
+    const dataBuffer=Buffer.from(data, 'utf8');
+   // const userBuffer = Buffer.from(username, 'utf8');
+   // const passBuffer = Buffer.from(password, 'utf8');
+    const packetLength = 1 + 4 + 4+ dataBuffer.length;
     const packet = Buffer.alloc(packetLength);
-
+    const bufferlemgthPacket=Buffer.alloc(4);
+    const bufferseq=Buffer.alloc(4);
+    bufferseq.writeInt32LE(2);
+    bufferlemgthPacket.writeInt32LE(dataBuffer.length);
     let offset = 0;
     packet[offset++] = 0x21; // LOGIN_REQUEST command
-    packet[offset++] = userBuffer.length;
-    userBuffer.copy(packet, offset);
-    offset += userBuffer.length;
+    bufferlemgthPacket.copy(packet,offset);
+    offset+=4;
+    bufferseq.copy(packet,offset)
+    offset+=4;
+    dataBuffer.copy(packet,offset)
+   // packet[offset++] = userBuffer.length;
+    //userBuffer.copy(packet, offset);
+   // offset += userBuffer.length;
 
-    packet[offset++] = passBuffer.length;
-    passBuffer.copy(packet, offset);
+    //packet[offset++] = passBuffer.length;
+    //passBuffer.copy(packet, offset);
 
     client.on('message', (msg, rinfo) => {
       if (hasResponded) return;
