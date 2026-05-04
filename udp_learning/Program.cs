@@ -1,4 +1,4 @@
-﻿//// See https://aka.ms/new-console-template for more information
+//// See https://aka.ms/new-console-template for more information
 //Console.WriteLine("Hello, World!");
 
 using System;
@@ -63,7 +63,7 @@ class Program
                 var localport = Convert.ToInt32(row["localport"]);
                 var username = row["username"].ToString();
                 var password = row["password"].ToString();
-                var user = new User(username,password,localport);
+                var user = new User(username,password,localport, pass);
 
                 //foreach (DataColumn col in ds.Columns)
                 //{

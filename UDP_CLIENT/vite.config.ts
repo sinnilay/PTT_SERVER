@@ -13,6 +13,13 @@ export default defineConfig({
       {
         // Main process - runs in Node context, ESM is fine
         entry: 'electron/main.ts',
+        vite: {
+          build: {
+            rollupOptions: {
+              external: ['mysql2', 'mysql2/promise'],
+            },
+          },
+        },
       },
       {
         // Preload MUST be CommonJS so Electron's sandboxed renderer can load it

@@ -3,5 +3,15 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('electronAPI', {
   udpLogin: (data: any) => ipcRenderer.invoke('udp-login', data),
+  onConnectionStatus: (callback: (data:any)=>void) => {
+        ipcRenderer.on("connection-status", (_event:any, data:any) => {
+            callback(data);
+        });
+    },
+  startPtt: () => ipcRenderer.send('ptt-start'),
+  sendPttData: (data: ArrayBuffer) => ipcRenderer.send('ptt-data', data),
+  stopPtt: () => ipcRenderer.send('ptt-stop'),
+  getRecordings: (dateString: string) => ipcRenderer.invoke('get-recordings', dateString),
+  getAudioFile: (filename: string) => ipcRenderer.invoke('get-audio-file', filename),
 });
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Net;
@@ -21,10 +21,10 @@ namespace udp_learning
         public byte loginRequestCommand = 0x21;
         public byte loginRequestCommand_Reply = 0x22;
         public byte login_failed = 0x23;
-
+        private bool isRunning=true;
         public DateTime heathCheckTime;
         public int healthRequestInterval = 30; // in seconds
-        public Action<byte> ProcessPacket;
+        public Action<udpPacket> ProcessPacket;
         private int CONNECTION_RETRY_TIME =3000; // 1 second in milliseconds
        // IPEndPoint localIpaddr = new IPEndPoint(IPAddress.Any, 0);
         private UdpClient udpclient;
@@ -45,7 +45,7 @@ namespace udp_learning
             isuser = _isuser;
             StartListening();
         }
-        public void AssignDelegates( Action<byte> processPacket)
+        public void AssignDelegates( Action<udpPacket> processPacket)
          {
             ProcessPacket = processPacket;
      
@@ -91,7 +91,7 @@ namespace udp_learning
         private async void StartListening()
         {
 
-            while (true)
+            while (isRunning)
             {
                 try
                 {
@@ -114,7 +114,7 @@ namespace udp_learning
                             //heathCheckTime = DateTime.Now;
                             //isConnected = true;
                             Console.WriteLine($"isuser {isuser}");
-                            ProcessPacket?.Invoke(udpPacket.cmd);
+                            ProcessPacket?.Invoke(udpPacket);
                             // don't fall through to other forwarding code for the same packet
                             continue;
 
@@ -122,7 +122,7 @@ namespace udp_learning
                         if (isuser)
                         {
 
-                            ProcessPacket?.Invoke(udpPacket.cmd);
+                            ProcessPacket?.Invoke(udpPacket);
                         }
                         //if (udpPacket.cmd == CANNECT_COMMAND_REPLY)
                         //{
@@ -152,6 +152,11 @@ namespace udp_learning
                            // isConnected = true;
                        // }
                     
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Expected when closing
+                    break;
                 }
                 catch (Exception ex)
                 {
@@ -245,7 +250,7 @@ namespace udp_learning
                     if (storedPassword == password)
                     {
                         Console.WriteLine("✅ Authentication successful");
-                        var user = new User(username, storedPassword, localport);
+                        var user = new User(username, storedPassword, localport, dbpass);
                         SendLoginSuccess(username, localport);
                     }
                     else
@@ -324,7 +329,8 @@ namespace udp_learning
            
         }
 
-        public void close (){ 
+        public void close (){
+            isRunning = false;
             udpclient.Close(); 
         }
     }

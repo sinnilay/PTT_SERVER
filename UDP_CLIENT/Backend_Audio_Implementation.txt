@@ -1,0 +1,100 @@
+=============================================================
+PTT Audio Server Implementation Guide (C# UDP Server)
+=============================================================
+
+OVERVIEW
+--------
+The Electron client is configured to stream Push-To-Talk (PTT) audio over UDP. This guide explains how the C# UDP backend should parse the incoming audio packets, insert records into a dynamically created daily database table, and save the audio to the filesystem.
+
+1. AUDIO FORMAT FROM CLIENT
+---------------------------
+- Format: Raw PCM
+- Bit Depth: 16-bit (Int16)
+- Channels: 1 (Mono)
+- Sample Rate: 16,000 Hz (16 kHz)
+Note: No headers (like WAV headers) are sent, just raw audio integers.
+
+2. UDP PACKET STRUCTURE
+-----------------------
+- Byte 0: Command (`0x01` for Audio Data/Start, `0x00` for Audio End)
+- Bytes 1-4: Payload Length (UInt32 Little Endian)
+- Bytes 5-8: Sequence Number (UInt32 Little Endian)
+- Bytes 9+: Audio Payload Data (Raw PCM bytes)
+
+3. STEP-BY-STEP WORKFLOW
+------------------------
+
+STEP A: Database Schema & Daily Table
+The backend must maintain a daily table (e.g., `03_05_26` for May 3rd, 2026).
+Required Columns:
+- `id`: INT AUTO_INCREMENT PRIMARY KEY
+- `filename`: VARCHAR(255)
+- `timestamp`: DATETIME
+
+STEP B: Handling `0x01` (Audio Start / Chunk)
+When `cmd == 0x01` AND `seqno == 0` (New Transmission):
+1. Generate a filename based on the exact current time (e.g., `audio_143022.raw`).
+2. Insert a new record into today's DB table with the generated filename.
+3. Open a FileStream pointing to your recording directory: 
+   `var fs = new FileStream($"C:\\Records\\{filename}", FileMode.Create);`
+4. Write the packet payload (from byte index 9 to the end) into the FileStream.
+
+When `cmd == 0x01` AND `seqno > 0` (Middle of Transmission):
+1. Take the payload (byte index 9 to end).
+2. Append it directly to the currently open FileStream.
+
+STEP C: Handling `0x00` (Audio End)
+When `cmd == 0x00`:
+1. The client has released the PTT button.
+2. Flush and completely close the FileStream.
+3. The audio is now successfully saved on the filesystem and tracked in the DB.
+
+4. C# CONCEPTUAL LOGIC
+----------------------
+```csharp
+// Global/Session variables
+FileStream currentAudioStream = null;
+string currentFileName = "";
+
+public void HandleUdpPacket(byte[] packet) 
+{
+    byte cmd = packet[0];
+    uint length = BitConverter.ToUInt32(packet, 1);
+    uint seqno = BitConverter.ToUInt32(packet, 5);
+    byte[] audioData = new byte[packet.Length - 9];
+    Array.Copy(packet, 9, audioData, 0, audioData.Length);
+
+    if (cmd == 0x01) 
+    {
+        if (seqno == 0) 
+        {
+            // 1. Generate filename
+            string dateStr = DateTime.Now.ToString("dd_MM_yy");
+            string timeStr = DateTime.Now.ToString("HHmmss");
+            currentFileName = $"rec_{timeStr}.raw";
+
+            // 2. Ensure daily table exists and Insert to DB
+            InsertIntoDatabase(dateStr, currentFileName);
+
+            // 3. Open FileStream
+            string path = Path.Combine("C:\\RecordingPath", currentFileName);
+            currentAudioStream = new FileStream(path, FileMode.Create, FileAccess.Write);
+        }
+        
+        // Write chunk data
+        if (currentAudioStream != null) {
+            currentAudioStream.Write(audioData, 0, audioData.Length);
+        }
+    }
+    else if (cmd == 0x00) 
+    {
+        // Close Stream
+        if (currentAudioStream != null) {
+            currentAudioStream.Flush();
+            currentAudioStream.Close();
+            currentAudioStream.Dispose();
+            currentAudioStream = null;
+        }
+    }
+}
+```

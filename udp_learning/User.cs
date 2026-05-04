@@ -1,7 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Text;
+using System.IO;
+using MySql.Data.MySqlClient;
 
 namespace udp_learning
 {
@@ -19,17 +21,23 @@ namespace udp_learning
         udpprocess udp;
         public DateTime heathCheckTime;
         public int healthRequestInterval = 30;
-        public User(string username, string password, int localport)
+        private string dbpass;
+        private FileStream currentAudioStream = null;
+        private string currentFileName = "";
+
+        public User(string username, string password, int localport, string dbpass)
         {
             this.username = username;
             this.password = password; 
             this.localport = localport;
-            udp = new udpprocess(localport,true);
+            this.dbpass = dbpass;
+            udp = new udpprocess(localport,true, dbpass);
             udp.AssignDelegates(this.processUdpPacket);
         }
 
-        public void processUdpPacket(byte data)
+        public void processUdpPacket(udpPacket packet)
         {
+            byte data = packet.cmd;
 
             if (data == CANNECT_COMMAND)
             {
@@ -44,15 +52,73 @@ namespace udp_learning
                 heathCheckTime = DateTime.Now;
                 InitDurationTimer(); // Start the timer to manage connection duration and health checks
             }
-            if (data == HEALTH_REQUEST_REPLY)
+            else if (data == HEALTH_REQUEST_REPLY)
             {
                 Console.WriteLine($"Received health Reply for user {username} on port {localport}");
                 heathCheckTime = DateTime.Now;
             }
+            else if (data == 0x01)
+            {
+                if (packet.seqno == 0)
+                {
+                    string dateStr = DateTime.Now.ToString("dd_MM_yy");
+                    string timeStr = DateTime.Now.ToString("HHmmss");
+                    currentFileName = $"rec_{timeStr}.raw";
 
-            // Process the incoming UDP packet
-            // This is a placeholder for your actual packet processing logic
-            //Console.WriteLine($"Received packet for user {username} on port {localport}");
+                    InsertIntoDatabase(dateStr, currentFileName);
+
+                    string dir = @"C:\Records";
+                    if (!Directory.Exists(dir))
+                        Directory.CreateDirectory(dir);
+
+                    string path = Path.Combine(dir, currentFileName);
+                    currentAudioStream = new FileStream(path, FileMode.Create, FileAccess.Write);
+                }
+
+                if (currentAudioStream != null && packet.data != null && packet.data.Length > 0)
+                {
+                    currentAudioStream.Write(packet.data, 0, packet.data.Length);
+                }
+            }
+            else if (data == 0x00)
+            {
+                if (currentAudioStream != null)
+                {
+                    currentAudioStream.Flush();
+                    currentAudioStream.Close();
+                    currentAudioStream.Dispose();
+                    currentAudioStream = null;
+                }
+            }
+        }
+
+        private void InsertIntoDatabase(string dateStr, string filename)
+        {
+            try
+            {
+                var db = new MySqlService($"server=localhost;database=pttusers;uid=root;pwd={dbpass};");
+                
+                string createTableQuery = $@"
+                    CREATE TABLE IF NOT EXISTS `{dateStr}` (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        filename VARCHAR(255) NOT NULL,
+                        timestamp DATETIME NOT NULL
+                    )";
+                db.ExecuteNonQuery(createTableQuery);
+
+                string insertQuery = $"INSERT INTO `{dateStr}` (filename, timestamp) VALUES (@filename, @timestamp)";
+                var parameters = new MySqlParameter[]
+                {
+                    new MySqlParameter("@filename", filename),
+                    new MySqlParameter("@timestamp", DateTime.Now)
+                };
+                db.ExecuteNonQuery(insertQuery, parameters);
+                Console.WriteLine($"Inserted record for {filename} into `{dateStr}`");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error inserting into database: {ex.Message}");
+            }
         }
         public void DurationTimerCallback()
         {
