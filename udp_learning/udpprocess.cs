@@ -251,6 +251,7 @@ namespace udp_learning
                     {
                         Console.WriteLine("✅ Authentication successful");
                         var user = new User(username, storedPassword, localport, dbpass);
+                        Program.ActiveUsers[username] = user;
                         SendLoginSuccess(username, localport);
                     }
                     else

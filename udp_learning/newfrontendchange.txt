@@ -1,0 +1,61 @@
+--- PTT LIVE AUDIO BROADCASTING: FRONTEND INTEGRATION GUIDE ---
+
+This document outlines the end-to-end integration required between the Frontend and Backend to support real-time, live audio broadcasting (Push-To-Talk) between two specific users.
+
+=======================================================
+PART 1: SENDING LIVE AUDIO (SENDER'S FRONTEND)
+=======================================================
+When a user presses the Push-To-Talk button to send audio to another user, the frontend must act as the sender.
+
+1. INITIATING THE SESSION:
+   - To start a session, send a UDP packet with `Command = 0x01` and `seqno = 0`.
+   - NEW REQUIREMENT: You MUST include the Target Username inside the payload data array of this packet. 
+   - Example: If Alice wants to talk to Bob, the packet looks like:
+     [0x01 (Cmd)] [Length (4 bytes)] [0 (SeqNo, 4 bytes)] ["Bob" (UTF-8 Bytes of Target Username)]
+
+2. STREAMING OPUS AUDIO:
+   - While the user is speaking, encode the microphone input using the OPUS codec.
+   - Standard frame sizes are recommended (e.g., 20ms, 40ms, or 60ms).
+   - Send these frames in UDP packets with `Command = 0x01` and incrementing sequence numbers (`seqno > 0`).
+   - The payload data must ONLY contain the raw Opus encoded bytes.
+
+3. ENDING THE SESSION:
+   - When the user releases the Push-To-Talk button, send a packet with `Command = 0x00`.
+   - This signals the backend to close the file and tells the target user that the broadcast is over.
+
+
+=======================================================
+PART 2: RECEIVING LIVE AUDIO (TARGET'S FRONTEND)
+=======================================================
+To support "lively" broadcasting, the frontend must also act as a receiver and play audio arriving from the backend in real-time.
+
+1. UDP LISTENING:
+   - The frontend application (Electron/Node) must continuously listen on the UDP port it used to establish the connection to the server.
+
+2. RECEIVING AUDIO PACKETS:
+   - The backend will forward Opus audio UDP packets to you in real-time.
+   - These incoming packets will have `Command = 0x01` and `seqno > 0`.
+   - The payload data of these packets will be raw Opus encoded frames.
+
+3. PLAYING THE AUDIO (SPEAKER INTEGRATION):
+   - You must capture these incoming UDP packets, extract the Opus payload, and decode it.
+   - Once decoded into raw PCM data (or if you use an Opus-compatible Web Audio API node), feed the audio buffer into the system's speakers/audio context for playback.
+   - Because UDP packets can arrive out of order or jitter, a small jitter buffer (e.g., 60ms) on the frontend is recommended for smooth audio playback.
+
+4. END OF BROADCAST:
+   - You will receive an incoming UDP packet with `Command = 0x00`.
+   - When this is received, immediately stop playback, clear your audio buffers, and reset the UI to show the transmission has ended.
+
+
+=======================================================
+PART 3: END-TO-END DATA FLOW SUMMARY
+=======================================================
+1. ALICE presses PTT and wants to talk to BOB.
+2. ALICE's Frontend sends: `[Cmd=0x01][Seq=0][Data="BOB"]`.
+3. BACKEND registers "BOB" as the target for this session.
+4. ALICE speaks. Frontend sends Opus chunks: `[Cmd=0x01][Seq=1][Data=OpusBytes]`.
+5. BACKEND saves OpusBytes to disk AND instantly forwards the exact packet to BOB's Frontend.
+6. BOB's Frontend receives `[Cmd=0x01][Seq=1][Data=OpusBytes]`, decodes the Opus data, and plays it out loud on his speakers.
+7. ALICE releases PTT. Frontend sends `[Cmd=0x00]`.
+8. BACKEND closes the file and forwards `[Cmd=0x00]` to BOB.
+9. BOB's Frontend receives `0x00` and stops the audio playback.

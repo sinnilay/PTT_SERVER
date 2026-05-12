@@ -4,6 +4,7 @@ import * as fs from "fs";
 import mysql from "mysql2/promise";
 import { fileURLToPath } from "url";
 import * as dgram from "dgram";
+import { createRequire } from "node:module";
 //#region electron/UdpPacket.ts
 function UdpPacket(UdpPacketdata) {
 	let { cmd, seqno, data } = UdpPacketdata;
@@ -40,6 +41,8 @@ function ParsePacket(packet) {
 }
 //#endregion
 //#region electron/udplogin.ts
+var OpusScript$1 = createRequire(import.meta.url)("opusscript");
+var opusDecoder = new OpusScript$1(16e3, 1, OpusScript$1.Application.AUDIO);
 var status = { isconnected: false };
 var resetTimer = null;
 var activeClient = null;
@@ -149,7 +152,15 @@ function sendcannectreq(port) {
 		let packet_count = 0;
 		client.on("message", (msg, info) => {
 			let S_packet = ParsePacket(msg);
-			if (S_packet.cmd == 130) resolve(S_packet);
+			if (S_packet.cmd == 1) {
+				if (S_packet.seqno > 0 && S_packet.data.length > 0) try {
+					const pcmData = opusDecoder.decode(S_packet.data);
+					mainWindow?.webContents.send("incoming-audio", pcmData);
+				} catch (err) {
+					console.error("Opus decoding error:", err);
+				}
+			} else if (S_packet.cmd == 0) mainWindow?.webContents.send("incoming-audio-end");
+			else if (S_packet.cmd == 130) resolve(S_packet);
 			else if (S_packet.cmd == 131) {
 				updateConnectionStatus();
 				if (packet_count == 0) {
@@ -187,6 +198,7 @@ function sendAudioChunk(cmd, seqno, dataBuffer) {
 }
 //#endregion
 //#region electron/main.ts
+var OpusScript = createRequire(import.meta.url)("opusscript");
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = path.dirname(__filename);
 var mainWindow;
@@ -221,14 +233,22 @@ ipcMain.handle("udp-login", async (event, args) => {
 	await sendcannectreq(data.payload.port);
 	return data;
 });
+var opusEncoder = new OpusScript(16e3, 1, OpusScript.Application.AUDIO);
 var pttSeqNo = 0;
-ipcMain.on("ptt-start", () => {
+ipcMain.on("ptt-start", (_event, targetUser) => {
 	pttSeqNo = 0;
-	console.log("PTT Started");
+	console.log("PTT Started for target:", targetUser);
+	sendAudioChunk(1, 0, Buffer.from(targetUser || "", "utf8"));
+	pttSeqNo = 1;
 });
 ipcMain.on("ptt-data", (_event, data) => {
-	const buffer = Buffer.from(data);
-	sendAudioChunk(1, pttSeqNo++, buffer);
+	const pcmBuffer = Buffer.from(data);
+	try {
+		const opusBuffer = opusEncoder.encode(pcmBuffer, 960);
+		sendAudioChunk(1, pttSeqNo++, opusBuffer);
+	} catch (err) {
+		console.error("Opus encoding error:", err);
+	}
 });
 ipcMain.on("ptt-stop", () => {
 	console.log("PTT Stopped");

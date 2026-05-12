@@ -1,7 +1,12 @@
 import * as dgram from 'dgram';
 import { UdpPacket,ParsePacket } from './UdpPacket';
 import { mainWindow } from './main';
-//const globalclient = dgram.createSocket('udp4');
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const OpusScript = require('opusscript');
+const opusDecoder = new OpusScript(16000, 1, OpusScript.Application.AUDIO);
+
 const status = {
     isconnected: false
 };
@@ -175,7 +180,18 @@ export function sendcannectreq(port:number){
         
         let S_packet= ParsePacket(msg);
         //console.log(S_packet);
-        if(S_packet.cmd==0x82) resolve(S_packet)
+        if(S_packet.cmd == 0x01) {
+            if (S_packet.seqno > 0 && S_packet.data.length > 0) {
+                try {
+                    const pcmData = opusDecoder.decode(S_packet.data);
+                    mainWindow?.webContents.send('incoming-audio', pcmData);
+                } catch (err) {
+                    console.error("Opus decoding error:", err);
+                }
+            }
+        } else if (S_packet.cmd == 0x00) {
+            mainWindow?.webContents.send('incoming-audio-end');
+        } else if(S_packet.cmd==0x82) resolve(S_packet)
         else if(S_packet.cmd==0x83){
         
         updateConnectionStatus()

@@ -11,10 +11,16 @@ contextBridge.exposeInMainWorld("electronAPI", {
 			callback(data);
 		});
 	},
-	startPtt: () => ipcRenderer.send("ptt-start"),
+	startPtt: (targetUser) => ipcRenderer.send("ptt-start", targetUser),
 	sendPttData: (data) => ipcRenderer.send("ptt-data", data),
 	stopPtt: () => ipcRenderer.send("ptt-stop"),
 	getRecordings: (dateString) => ipcRenderer.invoke("get-recordings", dateString),
-	getAudioFile: (filename) => ipcRenderer.invoke("get-audio-file", filename)
+	getAudioFile: (filename) => ipcRenderer.invoke("get-audio-file", filename),
+	onIncomingAudio: (callback) => {
+		ipcRenderer.on("incoming-audio", (_event, data) => callback(data));
+	},
+	onIncomingAudioEnd: (callback) => {
+		ipcRenderer.on("incoming-audio-end", () => callback());
+	}
 });
 //#endregion

@@ -16,7 +16,7 @@ export default defineConfig({
         vite: {
           build: {
             rollupOptions: {
-              external: ['mysql2', 'mysql2/promise'],
+              external: ['mysql2', 'mysql2/promise', '@discordjs/opus'],
             },
           },
         },

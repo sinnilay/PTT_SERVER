@@ -4,7 +4,8 @@ using System.Net.Sockets;
 using System.Text;
 using System.IO;
 using MySql.Data.MySqlClient;
-
+using Concentus.Enums;
+using Concentus.Structs;
 namespace udp_learning
 {
     internal class User
@@ -24,6 +25,8 @@ namespace udp_learning
         private string dbpass;
         private FileStream currentAudioStream = null;
         private string currentFileName = "";
+        private OpusDecoder opusDecoder = null;
+        public string currentTargetUsername = null;
 
         public User(string username, string password, int localport, string dbpass)
         {
@@ -73,11 +76,56 @@ namespace udp_learning
 
                     string path = Path.Combine(dir, currentFileName);
                     currentAudioStream = new FileStream(path, FileMode.Create, FileAccess.Write);
+
+                    // Extract target username from the payload
+                    if (packet.data != null && packet.data.Length > 0)
+                    {
+                        currentTargetUsername = Encoding.UTF8.GetString(packet.data);
+                        Console.WriteLine($"[Audio Session] Source: {username}, Target: {currentTargetUsername}");
+                    }
+                    else
+                    {
+                        currentTargetUsername = null;
+                    }
+
+                    // Initialize Opus Decoder. 
+                    // Note: Assuming 16kHz Mono. If frontend sends 48kHz, change 16000 to 48000.
+                    opusDecoder = new OpusDecoder(16000, 1);
                 }
 
-                if (currentAudioStream != null && packet.data != null && packet.data.Length > 0)
+                else if (packet.seqno > 0)
                 {
-                    currentAudioStream.Write(packet.data, 0, packet.data.Length);
+                    if (currentAudioStream != null && packet.data != null && packet.data.Length > 0 && opusDecoder != null)
+                    {
+                        try
+                        {
+                            // 5760 is the maximum possible frame size for Opus (120ms at 48kHz)
+                            short[] outputBuffer = new short[5760];
+                            
+                            // Decode Opus packet into PCM short[]
+                            int decodedSamples = opusDecoder.Decode(packet.data, 0, packet.data.Length, outputBuffer, 0, outputBuffer.Length, false);
+
+                            if (decodedSamples > 0)
+                            {
+                                // Convert short[] (PCM) to byte[] (Raw bytes)
+                                byte[] pcmBytes = new byte[decodedSamples * 2];
+                                Buffer.BlockCopy(outputBuffer, 0, pcmBytes, 0, pcmBytes.Length);
+
+                                // Write decoded PCM to file
+                                currentAudioStream.Write(pcmBytes, 0, pcmBytes.Length);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"Opus Decode Error: {ex.Message}");
+                        }
+                    }
+
+                    // Forward the exact audio packet to the target user if they exist
+                    if (!string.IsNullOrEmpty(currentTargetUsername) && Program.ActiveUsers.TryGetValue(currentTargetUsername, out User targetUser))
+                    {
+                        targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+                    }
                 }
             }
             else if (data == 0x00)
@@ -89,6 +137,22 @@ namespace udp_learning
                     currentAudioStream.Dispose();
                     currentAudioStream = null;
                 }
+                opusDecoder = null;
+
+                // Forward the stop command to the target user
+                if (!string.IsNullOrEmpty(currentTargetUsername) && Program.ActiveUsers.TryGetValue(currentTargetUsername, out User targetUser))
+                {
+                    targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+                }
+                currentTargetUsername = null;
+            }
+        }
+
+        public void SendUdpPacket(byte[] packetBytes, byte cmd)
+        {
+            if (udp != null)
+            {
+                udp.Send_Packet(packetBytes, cmd);
             }
         }
 

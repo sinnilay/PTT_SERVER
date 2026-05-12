@@ -1,0 +1,23 @@
+--- AUDIO STREAMING PROTOCOL UPDATE (OPUS) ---
+
+The backend has been updated to accept Opus encoded audio instead of raw PCM. 
+This will drastically reduce network bandwidth and improve stability over UDP.
+
+Here is what you need to change/know on the frontend:
+
+1. AUDIO ENCODING:
+   - Please encode the microphone audio using the OPUS codec before sending it over UDP.
+   - The backend is currently configured to decode Opus at 16,000 Hz (16kHz), 1 Channel (Mono). 
+   - If you prefer or default to using 48,000 Hz (48kHz) which is standard for Opus, please let the backend engineer know so they can change the C# decoder configuration to 48000!
+
+2. PACKET STRUCTURE (REMAINS THE SAME):
+   - Command 0x01, seqno = 0: Starts a new recording session on the backend. 
+     **IMPORTANT UPDATE**: The backend now supports lively audio broadcasting. For the `seqno = 0` packet ONLY, you MUST include the target username (as a plain UTF-8 string) inside the payload data array. (e.g. `Command = 0x01`, `seqno = 0`, `data = UTF-8 bytes of "UserB"`).
+   - Command 0x01, seqno > 0: Send the raw Opus encoded bytes as the payload data. (Do NOT wrap it in an OGG container, just send the raw Opus packet frames directly).
+   - Command 0x00: Ends the recording session and closes the file. This command will also be forwarded to the target user to signal the end of the broadcast.
+
+3. FRAME SIZES:
+   - Try to send standard Opus frame sizes (e.g., 20ms, 40ms, or 60ms of audio per UDP packet).
+   - The backend will decode these Opus frames back into PCM on the server-side to maintain compatibility with the existing .raw playback features.
+
+If you are using JavaScript/WebRTC or an Electron app, you can use a library like `@discordjs/opus` or native WebRTC MediaRecorder (with some packet extraction) to handle the PCM-to-Opus encoding before packaging it into your UDP stream.

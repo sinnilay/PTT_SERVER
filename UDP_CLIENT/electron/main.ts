@@ -5,6 +5,9 @@ import mysql from 'mysql2/promise';
 //import * as dgram from 'dgram';
 import { fileURLToPath } from 'url';
 import { sendcannectreq, udplogin, sendAudioChunk } from './udplogin';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const OpusScript = require('opusscript');
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,16 +63,25 @@ ipcMain.handle('udp-login', async (event, args) => {
 
 });
 
+const opusEncoder = new OpusScript(16000, 1, OpusScript.Application.AUDIO);
 let pttSeqNo = 0;
 
-ipcMain.on('ptt-start', () => {
+ipcMain.on('ptt-start', (_event, targetUser: string) => {
   pttSeqNo = 0;
-  console.log("PTT Started");
+  console.log("PTT Started for target:", targetUser);
+  const targetBuffer = Buffer.from(targetUser || '', 'utf8');
+  sendAudioChunk(0x01, 0, targetBuffer);
+  pttSeqNo = 1;
 });
 
 ipcMain.on('ptt-data', (_event, data: ArrayBuffer) => {
-  const buffer = Buffer.from(data);
-  sendAudioChunk(0x01, pttSeqNo++, buffer);
+  const pcmBuffer = Buffer.from(data);
+  try {
+    const opusBuffer = opusEncoder.encode(pcmBuffer, 960);
+    sendAudioChunk(0x01, pttSeqNo++, opusBuffer);
+  } catch (err) {
+    console.error("Opus encoding error:", err);
+  }
 });
 
 ipcMain.on('ptt-stop', () => {

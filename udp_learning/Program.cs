@@ -3,11 +3,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Data;
 using System.Globalization;
 using udp_learning;
 class Program
 {
+    public static ConcurrentDictionary<string, User> ActiveUsers = new ConcurrentDictionary<string, User>();
     public static String pass;
     static void Main(string[] args)
     {

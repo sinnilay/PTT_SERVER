@@ -22,6 +22,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
     return today.toISOString().split('T')[0];
   });
   const [playingFile, setPlayingFile] = useState<string | null>(null);
+  const [targetUser, setTargetUser] = useState('');
+  const [isReceiving, setIsReceiving] = useState(false);
+
+  const audioContextRefReceiver = useRef<AudioContext | null>(null);
+  const nextPlayTimeRef = useRef<number>(0);
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -41,8 +46,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
       const processor = audioContext.createScriptProcessor(4096, 1, 1);
       processorRef.current = processor;
 
-      window.electronAPI.startPtt();
+      window.electronAPI.startPtt(targetUser);
       setIsRecording(true);
+
+      let audioBuffer = new Int16Array(0);
 
       processor.onaudioprocess = (e) => {
         const inputData = e.inputBuffer.getChannelData(0);
@@ -51,7 +58,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
           let s = Math.max(-1, Math.min(1, inputData[i]));
           pcm16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
         }
-        window.electronAPI.sendPttData(pcm16.buffer);
+        
+        // Append to buffer
+        const newBuffer = new Int16Array(audioBuffer.length + pcm16.length);
+        newBuffer.set(audioBuffer);
+        newBuffer.set(pcm16, audioBuffer.length);
+        audioBuffer = newBuffer;
+
+        // Extract 960-sample chunks (60ms at 16kHz)
+        while (audioBuffer.length >= 960) {
+          const frame = audioBuffer.slice(0, 960);
+          audioBuffer = audioBuffer.slice(960);
+          window.electronAPI.sendPttData(frame.buffer);
+        }
       };
 
       source.connect(processor);
@@ -125,7 +144,42 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
     } else if (data && typeof data === 'object') {
       setIsConnected(data.isconnected ?? data.isConnected ?? false);
     }
-  })
+  });
+
+  window.electronAPI.onIncomingAudio((pcmData: Uint8Array) => {
+    setIsReceiving(true);
+    if (!audioContextRefReceiver.current) {
+      audioContextRefReceiver.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
+      nextPlayTimeRef.current = audioContextRefReceiver.current.currentTime;
+    }
+    
+    const audioContext = audioContextRefReceiver.current;
+    const pcm16 = new Int16Array(pcmData.buffer, pcmData.byteOffset, pcmData.byteLength / 2);
+    const float32Data = new Float32Array(pcm16.length);
+    for (let i = 0; i < pcm16.length; i++) {
+      float32Data[i] = pcm16[i] / 32768.0;
+    }
+
+    const buffer = audioContext.createBuffer(1, float32Data.length, 16000);
+    buffer.getChannelData(0).set(float32Data);
+
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+
+    const currentTime = audioContext.currentTime;
+    if (nextPlayTimeRef.current < currentTime) {
+      nextPlayTimeRef.current = currentTime + 0.06; // 60ms jitter buffer
+    }
+    
+    source.start(nextPlayTimeRef.current);
+    nextPlayTimeRef.current += buffer.duration;
+  });
+
+  window.electronAPI.onIncomingAudioEnd(() => {
+    setIsReceiving(false);
+    nextPlayTimeRef.current = 0;
+  });
 },[])
   return (
     <div className="dashboard-shell min-h-screen w-full overflow-hidden font-sans text-white">
@@ -194,10 +248,25 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
                 </p>
               </div>
 
-              <div className="dashboard-panel animate-slideUp3 w-full flex flex-col items-center">
-                <div className="text-center mb-8">
-                  <p className="dashboard-label">Broadcast Control</p>
-                  <h3 className="mt-2 text-3xl font-black">Push to Talk</h3>
+              <div className={`dashboard-panel animate-slideUp3 w-full flex flex-col items-center transition-all ${isReceiving ? 'border-[#13c89a]/50 shadow-[0_0_20px_rgba(19,200,154,0.15)] bg-[#13c89a]/5' : ''}`}>
+                <div className="text-center mb-6">
+                  <p className="dashboard-label">{isReceiving ? 'Incoming Broadcast...' : 'Broadcast Control'}</p>
+                  <h3 className={`mt-2 text-3xl font-black ${isReceiving ? 'text-[#13c89a] animate-pulse' : ''}`}>
+                    {isReceiving ? 'Receiving Audio' : 'Push to Talk'}
+                  </h3>
+                </div>
+
+                <div className="w-full max-w-xs mb-8">
+                  <label htmlFor="targetUser" className="block text-sm font-semibold text-white/70 mb-2 text-center">Target Username</label>
+                  <input
+                    type="text"
+                    id="targetUser"
+                    value={targetUser}
+                    onChange={(e) => setTargetUser(e.target.value)}
+                    placeholder="Enter user to broadcast to..."
+                    className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-[#13c89a] transition-colors text-center"
+                    disabled={isRecording || isReceiving}
+                  />
                 </div>
 
                 <button 
