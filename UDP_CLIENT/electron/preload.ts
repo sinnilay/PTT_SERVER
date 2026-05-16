@@ -18,6 +18,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   onIncomingAudioEnd: (callback: () => void) => {
     ipcRenderer.on('incoming-audio-end', () => callback());
+  },
+  onActiveUsers: (callback: (users: string[]) => void) => {
+    ipcRenderer.on('active-users', (_event: any, users: string[]) => callback(users));
   }
 });
-

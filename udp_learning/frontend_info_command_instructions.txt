@@ -1,0 +1,54 @@
+# Active Users Info Command (0x41) - Frontend Implementation Guide
+
+## Overview
+The server has been updated to periodically send a list of currently active (connected) users to each connected client. This allows the frontend to maintain and display an up-to-date list of users who are available for communication.
+
+## Command Details
+- **Command Byte (Hex):** `0x41`
+- **Command Byte (Decimal):** `65`
+- **Frequency:** Sent every **5 seconds** automatically by the server.
+- **Trigger:** Starts sending after a successful connection is established (i.e., after the frontend receives the `0x82` Connect Reply).
+
+## Payload Structure
+The `data` section of the UDP packet contains a **UTF-8 encoded string**. 
+This string is a **comma-separated list** of active usernames.
+
+**Important Note:** The list will contain all active users *except* the user receiving the packet (the frontend's own username is omitted).
+
+## How to Handle in Frontend
+When the frontend UDP listener receives a packet with command `0x41`, it should:
+
+1. **Check the sequence and length** (as usual for your packets).
+2. **Decode the Data Buffer:** Decode the byte array in the `data` field into a UTF-8 string.
+3. **Parse the String:** Split the resulting string by commas (`,`) to get an array of usernames. 
+4. **Update UI:** Use this array to update the state/UI showing the active users list.
+
+### Example (Pseudo-code / JavaScript)
+```javascript
+if (packet.cmd === 0x41) {
+    // 1. Convert the data buffer to a string
+    const usersString = new TextDecoder("utf-8").decode(packet.data);
+    
+    // 2. Parse the string into an array, handling empty strings
+    let activeUsers = [];
+    if (usersString.trim().length > 0) {
+        activeUsers = usersString.split(',');
+    }
+    
+    // 3. Update your frontend state
+    console.log("Active users online:", activeUsers);
+    // updateActiveUsersState(activeUsers);
+}
+```
+
+## Example Scenarios
+
+**Scenario 1: Multiple users online**
+- Alice, Bob, and Charlie are connected.
+- Bob receives a `0x41` packet.
+- Decoded Payload String: `"Alice,Charlie"`
+
+**Scenario 2: You are the only one online**
+- Bob is the only user connected.
+- Bob receives a `0x41` packet.
+- Decoded Payload String: `""` (Empty string - meaning no other users are online).

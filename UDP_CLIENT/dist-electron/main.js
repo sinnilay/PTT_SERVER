@@ -160,7 +160,12 @@ function sendcannectreq(port) {
 					console.error("Opus decoding error:", err);
 				}
 			} else if (S_packet.cmd == 0) mainWindow?.webContents.send("incoming-audio-end");
-			else if (S_packet.cmd == 130) resolve(S_packet);
+			else if (S_packet.cmd == 65) {
+				const usersString = S_packet.data.toString("utf8");
+				let activeUsers = [];
+				if (usersString.trim().length > 0) activeUsers = usersString.split(",");
+				mainWindow?.webContents.send("active-users", activeUsers);
+			} else if (S_packet.cmd == 130) resolve(S_packet);
 			else if (S_packet.cmd == 131) {
 				updateConnectionStatus();
 				if (packet_count == 0) {

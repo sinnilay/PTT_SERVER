@@ -11,6 +11,7 @@ namespace udp_learning
     internal class User
     {
         private System.Timers.Timer? durationTimer;
+        private System.Timers.Timer? infoTimer;
         public string username;
         public string password;
         public int localport;
@@ -54,6 +55,7 @@ namespace udp_learning
                 isConnected = true;
                 heathCheckTime = DateTime.Now;
                 InitDurationTimer(); // Start the timer to manage connection duration and health checks
+                InitInfoTimer();
             }
             else if (data == HEALTH_REQUEST_REPLY)
             {
@@ -222,6 +224,8 @@ namespace udp_learning
                 {
                     durationTimer?.Stop();
                     durationTimer?.Dispose();
+                    infoTimer?.Stop();
+                    infoTimer?.Dispose();
                 }
                 catch (Exception ex)
                 {
@@ -229,6 +233,7 @@ namespace udp_learning
                     Console.WriteLine($"Failed to stop/dispose durationTimer for {username}: {ex.Message}");
                 }
                 durationTimer = null;
+                infoTimer = null;
                 // Send_Command_Packet(CANNECT_COMMAND);
                 // Here you would add your connection logic
                 // For example, you could try to send a test message or check the connection status
@@ -268,6 +273,38 @@ namespace udp_learning
             durationTimer.Enabled = true;
         }
 
+        private void InitInfoTimer()
+        {
+            infoTimer = new System.Timers.Timer(5000); // 5 seconds interval
+            infoTimer.Elapsed += (s, e) => InfoTimerCallback();
+            infoTimer.AutoReset = true; 
+            infoTimer.Enabled = true;
+        }
 
+        private void InfoTimerCallback()
+        {
+            if (isConnected)
+            {
+                List<string> activeUsernames = new List<string>();
+                foreach (var kvp in Program.ActiveUsers)
+                {
+                    if (kvp.Key != this.username && kvp.Value.isConnected)
+                    {
+                        activeUsernames.Add(kvp.Key);
+                    }
+                }
+                
+                string userList = string.Join(",", activeUsernames);
+                byte[] data = Encoding.UTF8.GetBytes(userList);
+
+                udpPacket infoPacket = new udpPacket();
+                infoPacket.cmd = 0x41;
+                infoPacket.seqno = 0;
+                infoPacket.length = (short)data.Length;
+                infoPacket.data = data;
+
+                udp.Send_Packet(infoPacket.Tobytearray(), 0x41);
+            }
+        }
     }
 }

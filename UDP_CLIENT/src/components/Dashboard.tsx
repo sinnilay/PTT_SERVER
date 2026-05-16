@@ -24,6 +24,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
   const [playingFile, setPlayingFile] = useState<string | null>(null);
   const [targetUser, setTargetUser] = useState('');
   const [isReceiving, setIsReceiving] = useState(false);
+  const [activeUsers, setActiveUsers] = useState<string[]>([]);
 
   const audioContextRefReceiver = useRef<AudioContext | null>(null);
   const nextPlayTimeRef = useRef<number>(0);
@@ -194,6 +195,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
     }
   });
 
+  if (window.electronAPI.onActiveUsers) {
+    window.electronAPI.onActiveUsers((users: string[]) => {
+      setActiveUsers(users);
+    });
+  }
+
   return () => {
     if (receivingTimeoutRef.current) {
       clearTimeout(receivingTimeoutRef.current);
@@ -253,69 +260,106 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
           </button>
         </div>
 
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center gap-8 py-6">
+        <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-8 py-6">
           {activeTab === 'ptt' ? (
-            <>
-              <div className="dashboard-card animate-slideUp2 w-full max-w-sm text-center">
-                <p className="dashboard-label">Local Port</p>
-                <p className="mt-3 text-4xl font-black text-emerald-300">{port}</p>
-                <p className="mt-2 text-sm font-bold flex items-center justify-center gap-2">
-                  <span className={`h-2.5 w-2.5 rounded-full ${isConnected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]'}`}></span>
-                  <span className={isConnected ? 'text-emerald-400' : 'text-red-400'}>
-                    {isConnected ? 'Connected' : 'Disconnected'}
-                  </span>
-                </p>
-              </div>
-
-              <div className={`dashboard-panel animate-slideUp3 w-full flex flex-col items-center transition-all ${isReceiving ? 'border-[#13c89a]/50 shadow-[0_0_20px_rgba(19,200,154,0.15)] bg-[#13c89a]/5' : ''}`}>
-                <div className="text-center mb-6">
-                  <p className="dashboard-label">{isReceiving ? 'Incoming Broadcast...' : 'Broadcast Control'}</p>
-                  <h3 className={`mt-2 text-3xl font-black ${isReceiving ? 'text-[#13c89a] animate-pulse' : ''}`}>
-                    {isReceiving ? 'Receiving Audio' : 'Push to Talk'}
-                  </h3>
-                </div>
-
-                <div className="w-full max-w-xs mb-8">
-                  <label htmlFor="targetUser" className="block text-sm font-semibold text-white/70 mb-2 text-center">Target Username</label>
-                  <input
-                    type="text"
-                    id="targetUser"
-                    value={targetUser}
-                    onChange={(e) => setTargetUser(e.target.value)}
-                    placeholder="Enter user to broadcast to..."
-                    className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-[#13c89a] transition-colors text-center"
-                    disabled={isRecording || isReceiving}
-                  />
-                </div>
-
-                <button 
-                  className={`dashboard-ptt-button pulse-mic mb-8 ${isRecording ? 'bg-red-500/20 border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.4)]' : ''}`} 
-                  type="button" 
-                  aria-label="Push to talk"
-                  onMouseDown={startRecording}
-                  onMouseUp={stopRecording}
-                  onMouseLeave={stopRecording}
-                  onTouchStart={startRecording}
-                  onTouchEnd={stopRecording}
-                >
-                  <svg className="h-20 w-20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={isRecording ? "#ef4444" : "currentColor"}>
-                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
-                  </svg>
-                </button>
-
-                <div className="w-full max-w-md">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-white/70">Microphone level</span>
-                    <span className={`font-bold ${isRecording ? 'text-red-400' : 'text-emerald-200'}`}>
-                      {isRecording ? 'Transmitting...' : 'Ready'}
+            <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+              {/* Left Column: PTT Controls */}
+              <div className="flex flex-col gap-8 w-full max-w-md mx-auto md:ml-auto md:mr-0">
+                <div className="dashboard-card animate-slideUp2 w-full text-center">
+                  <p className="dashboard-label">Local Port</p>
+                  <p className="mt-3 text-4xl font-black text-emerald-300">{port}</p>
+                  <p className="mt-2 text-sm font-bold flex items-center justify-center gap-2">
+                    <span className={`h-2.5 w-2.5 rounded-full ${isConnected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]'}`}></span>
+                    <span className={isConnected ? 'text-emerald-400' : 'text-red-400'}>
+                      {isConnected ? 'Connected' : 'Disconnected'}
                     </span>
+                  </p>
+                </div>
+
+                <div className={`dashboard-panel animate-slideUp3 w-full flex flex-col items-center transition-all ${isReceiving ? 'border-[#13c89a]/50 shadow-[0_0_20px_rgba(19,200,154,0.15)] bg-[#13c89a]/5' : ''}`}>
+                  <div className="text-center mb-6">
+                    <p className="dashboard-label">{isReceiving ? 'Incoming Broadcast...' : 'Broadcast Control'}</p>
+                    <h3 className={`mt-2 text-3xl font-black ${isReceiving ? 'text-[#13c89a] animate-pulse' : ''}`}>
+                      {isReceiving ? 'Receiving Audio' : 'Push to Talk'}
+                    </h3>
                   </div>
-                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-[#13c89a] to-[#4fd1ff]" />
+
+                  <div className="w-full max-w-xs mb-8">
+                    <label htmlFor="targetUser" className="block text-sm font-semibold text-white/70 mb-2 text-center">Target Username</label>
+                    <input
+                      type="text"
+                      id="targetUser"
+                      value={targetUser}
+                      onChange={(e) => setTargetUser(e.target.value)}
+                      placeholder="Enter user to broadcast to..."
+                      className="w-full bg-black/20 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-[#13c89a] transition-colors text-center"
+                      disabled={isRecording || isReceiving}
+                    />
+                  </div>
+
+                  <button 
+                    className={`dashboard-ptt-button pulse-mic mb-8 ${isRecording ? 'bg-red-500/20 border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.4)]' : ''}`} 
+                    type="button" 
+                    aria-label="Push to talk"
+                    onMouseDown={startRecording}
+                    onMouseUp={stopRecording}
+                    onMouseLeave={stopRecording}
+                    onTouchStart={startRecording}
+                    onTouchEnd={stopRecording}
+                  >
+                    <svg className="h-20 w-20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={isRecording ? "#ef4444" : "currentColor"}>
+                      <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z" />
+                    </svg>
+                  </button>
+
+                  <div className="w-full max-w-md">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold text-white/70">Microphone level</span>
+                      <span className={`font-bold ${isRecording ? 'text-red-400' : 'text-emerald-200'}`}>
+                        {isRecording ? 'Transmitting...' : 'Ready'}
+                      </span>
+                    </div>
+                    <div className="mt-3 h-3 overflow-hidden rounded-full bg-white/10">
+                      <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-[#13c89a] to-[#4fd1ff]" />
+                    </div>
                   </div>
                 </div>
               </div>
-            </>
+
+              {/* Right Column: Connected Users */}
+              <div className="flex flex-col w-full max-w-md mx-auto md:mr-auto md:ml-0 h-full">
+                <div className="dashboard-card animate-slideUp2 w-full text-center h-full flex flex-col min-h-[400px]">
+                  <p className="dashboard-label">Connected Users</p>
+                  <div className="mt-4 flex flex-col gap-2 overflow-y-auto pr-1 flex-1 custom-scrollbar">
+                    {activeUsers.length > 0 ? (
+                      activeUsers.map((user, idx) => (
+                        <div 
+                          key={idx} 
+                          className="flex items-center justify-between bg-white/5 rounded-lg px-4 py-3 border border-white/10 cursor-pointer hover:bg-white/10 hover:border-[#13c89a]/30 transition-all group shrink-0"
+                          onClick={() => setTargetUser(user)}
+                          title={`Click to target ${user}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-full bg-gradient-to-br from-[#13c89a] to-emerald-600 flex items-center justify-center text-[#04100e] font-bold text-sm">
+                              {user.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="font-semibold text-white group-hover:text-[#13c89a] transition-colors">{user}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-emerald-400">Online</span>
+                            <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_5px_rgba(52,211,153,0.8)] animate-pulse"></span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="py-6 border border-dashed border-white/10 rounded-lg bg-black/10">
+                        <p className="text-white/40 text-sm italic">No other users online</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="dashboard-panel animate-slideUp2 w-full flex flex-col items-center min-h-[400px]">
               <div className="w-full flex justify-between items-center mb-6">

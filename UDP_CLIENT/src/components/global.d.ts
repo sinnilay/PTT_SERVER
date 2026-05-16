@@ -12,6 +12,7 @@ declare global {
       getAudioFile: (filename: string) => Promise<ArrayBuffer>;
       onIncomingAudio: (callback: (data: Uint8Array) => void) => void;
       onIncomingAudioEnd: (callback: () => void) => void;
+      onActiveUsers: (callback: (users: string[]) => void) => void;
     };
   }
 }
