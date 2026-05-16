@@ -122,9 +122,37 @@ namespace udp_learning
                     }
 
                     // Forward the exact audio packet to the target user if they exist
-                    if (!string.IsNullOrEmpty(currentTargetUsername) && Program.ActiveUsers.TryGetValue(currentTargetUsername, out User targetUser))
+                    //if (!string.IsNullOrEmpty(currentTargetUsername) && Program.ActiveUsers.TryGetValue(currentTargetUsername, out User targetUser))
+                    //{
+                    //    targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+                    //}
+                    
+                    if (!string.IsNullOrEmpty(currentTargetUsername))
                     {
-                        targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+                        if (currentTargetUsername.Equals("all", StringComparison.OrdinalIgnoreCase)) // IF SENDER WANT TO BROADCASE TO ALL THEN THIS BLOCK WILL RUN
+                        {
+                            foreach (var kvp in Program.ActiveUsers)
+                            {
+                                User targetUser = kvp.Value;
+
+                                // Skip sender
+                                if (targetUser.username == username)
+                                    continue;
+
+                                targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+                            }
+
+                            Console.WriteLine($"[Broadcast] {username} -> ALL");
+                        }
+                        else
+                        {
+                            if (Program.ActiveUsers.TryGetValue(currentTargetUsername, out User targetUser))
+                            {
+                                targetUser.SendUdpPacket(packet.Tobytearray(), packet.cmd);
+
+                                Console.WriteLine($"[Private] {username} -> {currentTargetUsername}");
+                            }
+                        }
                     }
                 }
             }

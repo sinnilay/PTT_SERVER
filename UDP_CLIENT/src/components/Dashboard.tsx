@@ -27,6 +27,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
 
   const audioContextRefReceiver = useRef<AudioContext | null>(null);
   const nextPlayTimeRef = useRef<number>(0);
+  const receivingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -148,6 +149,15 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
 
   window.electronAPI.onIncomingAudio((pcmData: Uint8Array) => {
     setIsReceiving(true);
+    
+    if (receivingTimeoutRef.current) {
+      clearTimeout(receivingTimeoutRef.current);
+    }
+    receivingTimeoutRef.current = setTimeout(() => {
+      setIsReceiving(false);
+      nextPlayTimeRef.current = 0;
+    }, 1000);
+
     if (!audioContextRefReceiver.current) {
       audioContextRefReceiver.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
       nextPlayTimeRef.current = audioContextRefReceiver.current.currentTime;
@@ -179,7 +189,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
   window.electronAPI.onIncomingAudioEnd(() => {
     setIsReceiving(false);
     nextPlayTimeRef.current = 0;
+    if (receivingTimeoutRef.current) {
+      clearTimeout(receivingTimeoutRef.current);
+    }
   });
+
+  return () => {
+    if (receivingTimeoutRef.current) {
+      clearTimeout(receivingTimeoutRef.current);
+    }
+  };
 },[])
   return (
     <div className="dashboard-shell min-h-screen w-full overflow-hidden font-sans text-white">
