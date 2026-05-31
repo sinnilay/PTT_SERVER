@@ -13,7 +13,7 @@ interface Recording {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconnect }) => {
-  const [isConnected, setIsConnected] = useState(true);
+  const [isConnected, setIsConnected] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [activeTab, setActiveTab] = useState<'ptt' | 'recordings'>('ptt');
   const [recordings, setRecordings] = useState<Recording[]>([]);
@@ -25,7 +25,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
   const [targetUser, setTargetUser] = useState('');
   const [isReceiving, setIsReceiving] = useState(false);
   const [activeUsers, setActiveUsers] = useState<string[]>([]);
-
+  const [location,setlocation] = useState<any>(null)
   const audioContextRefReceiver = useRef<AudioContext | null>(null);
   const nextPlayTimeRef = useRef<number>(0);
   const receivingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -138,6 +138,47 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
     }
   };
 
+  const getlocation=()=>{
+    if(!navigator.geolocation){
+      console.log("No Geolocation found");
+      return
+    }
+   
+    
+    if(!isConnected){
+      console.log("discannected");
+      return
+      
+    }
+    navigator.geolocation.getCurrentPosition((pos)=>{
+        const newLocation = {
+      latitude: pos.coords.latitude,
+      longitude: pos.coords.longitude,
+      accuracy: pos.coords.accuracy
+    };
+
+    window.electronAPI.sendGpsData({
+      latitude:String(newLocation.latitude),
+      longitude:String(newLocation.longitude)
+    });
+     console.log("LIVE LOCATION:", newLocation);
+
+    setlocation(newLocation);
+
+      })
+
+     
+  }
+
+ useEffect(() => {
+
+  const interval = setInterval(() => {
+    getlocation();
+  }, 6000);
+
+  return () => clearInterval(interval);
+
+}, [isConnected]);
   useEffect(()=>{
   window.electronAPI.onConnectionStatus((data:any)=>{
     console.log('Connection status data:', data);
@@ -146,6 +187,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ username, port, onDisconne
     } else if (data && typeof data === 'object') {
       setIsConnected(data.isconnected ?? data.isConnected ?? false);
     }
+  
+  
+
   });
 
   window.electronAPI.onIncomingAudio((pcmData: Uint8Array) => {

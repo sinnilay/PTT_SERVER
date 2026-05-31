@@ -20,6 +20,7 @@ namespace udp_learning
         bool isConnected = false;
         public byte HEALTH_REQUEST_COMMAND = 0x83;
         public byte HEALTH_REQUEST_REPLY = 0x84;
+        public byte GPS_COMMAND = 0x25;
         udpprocess udp;
         public DateTime heathCheckTime;
         public int healthRequestInterval = 30;
@@ -53,6 +54,7 @@ namespace udp_learning
 
                 udp.Send_Packet(s_udpPacket.Tobytearray(), CANNECT_COMMAND_REPLY) ; // Send a reply indicating successful connection
                 isConnected = true;
+                Pttmanager.UpdateUserStatus(this.username, true);
                 heathCheckTime = DateTime.Now;
                 InitDurationTimer(); // Start the timer to manage connection duration and health checks
                 InitInfoTimer();
@@ -176,6 +178,27 @@ namespace udp_learning
                 }
                 currentTargetUsername = null;
             }
+            else if (data == GPS_COMMAND)
+            {
+                // Parse GPS data from client. Assumes packet.data contains comma separated "lat,lng" string.
+                if (packet.data != null && packet.data.Length > 0)
+                {
+                    try
+                    {
+                        string gpsData = Encoding.UTF8.GetString(packet.data);
+                        string[] parts = gpsData.Split(',');
+                        if (parts.Length == 2 && double.TryParse(parts[0], out double lat) && double.TryParse(parts[1], out double lng))
+                        {
+                            Pttmanager.UpdateUserGps(this.username, lat, lng);
+                            Console.WriteLine($"Updated GPS for {username}: {lat}, {lng}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error parsing GPS data: {ex.Message}");
+                    }
+                }
+            }
         }
 
         public void SendUdpPacket(byte[] packetBytes, byte cmd)
@@ -218,6 +241,7 @@ namespace udp_learning
         {
             if (!isConnected)
             {
+                Pttmanager.UpdateUserStatus(this.username, false);
                 Console.WriteLine($"{username}.. Discannected...");
                 udp.close();
                 try
@@ -245,6 +269,7 @@ namespace udp_learning
                 {
                     Console.WriteLine("timeout of the heathcheck time.Device gets discannected");
                     isConnected = false; // Mark as disconnected until we receive a reply
+                    Pttmanager.UpdateUserStatus(this.username, false);
                 }
                 else
                 {
@@ -286,11 +311,12 @@ namespace udp_learning
             if (isConnected)
             {
                 List<string> activeUsernames = new List<string>();
-                foreach (var kvp in Program.ActiveUsers)
+                var liveUsers = Pttmanager.GetAllLiveUsers();
+                foreach (var user in liveUsers)
                 {
-                    if (kvp.Key != this.username && kvp.Value.isConnected)
+                    if (user.Username != this.username)
                     {
-                        activeUsernames.Add(kvp.Key);
+                        activeUsernames.Add(user.Username);
                     }
                 }
                 

@@ -14,6 +14,7 @@ const status = {
 let resetTimer: NodeJS.Timeout | null = null;
 let activeClient: dgram.Socket | null = null;
 let activePort: number | null = null;
+let activeIp: string | null = null;
 
 function updateConnectionStatus() {
   // whenever packet received / login success / heartbeat success
@@ -143,11 +144,12 @@ export function udplogin(logindata: logindata) {
     });
   });
 }
-export function sendcannectreq(port: number) {
+export function sendcannectreq(port: number, ip: string) {
   return new Promise((resolve) => {
     const client = dgram.createSocket('udp4');
     activeClient = client;
     activePort = port;
+    activeIp = ip;
     const data = " ";
     const dataBuffer = Buffer.from(data, 'utf8');
     // let hasResponded = false;
@@ -165,7 +167,7 @@ export function sendcannectreq(port: number) {
       data: dataBuffer
     }
     let packettoSend = UdpPacket(udpData)
-    client.send(packettoSend, port, "127.0.0.1", (err) => {
+    client.send(packettoSend, port, ip, (err) => {
       // if (err) {
       //   if (!hasResponded) {
       //     hasResponded = true;
@@ -219,7 +221,7 @@ export function sendcannectreq(port: number) {
           data: dataBuffer
         }
         let packetsend = UdpPacket(udpData)
-        client.send(packetsend, port, "127.0.0.1", (err) => {
+        client.send(packetsend, port, ip, (err) => {
           if (err) console.log("error sending the data");
 
         })
@@ -232,13 +234,25 @@ export function sendcannectreq(port: number) {
 }
 
 export function sendAudioChunk(cmd: number, seqno: number, dataBuffer: Buffer) {
-  if (!activeClient || !activePort) {
+  if (!activeClient || !activePort || !activeIp) {
     console.warn("Attempted to send audio chunk but UDP client is not connected.");
     return;
   }
   const udpData = { cmd, seqno, data: dataBuffer };
   const packetToSend = UdpPacket(udpData);
-  activeClient.send(packetToSend, activePort, "127.0.0.1", (err) => {
+  activeClient.send(packetToSend, activePort, activeIp, (err) => {
+    if (err) console.error("Error sending audio chunk:", err);
+  });
+}
+
+export function sendGpsData(cmd: number, seqno: number, dataBuffer: Buffer) {
+  if (!activeClient || !activePort || !activeIp) {
+    console.warn("Attempted to send audio chunk but UDP client is not connected.");
+    return;
+  }
+  const udpData = { cmd, seqno, data: dataBuffer };
+  const packetToSend = UdpPacket(udpData);
+  activeClient.send(packetToSend, activePort, activeIp, (err) => {
     if (err) console.error("Error sending audio chunk:", err);
   });
 }

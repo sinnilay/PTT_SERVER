@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     },
   startPtt: (targetUser: string) => ipcRenderer.send('ptt-start', targetUser),
   sendPttData: (data: ArrayBuffer) => ipcRenderer.send('ptt-data', data),
+  sendGpsData: (data: ArrayBuffer) => ipcRenderer.send('gps-data', data),
+  //
   stopPtt: () => ipcRenderer.send('ptt-stop'),
   getRecordings: (dateString: string) => ipcRenderer.invoke('get-recordings', dateString),
   getAudioFile: (filename: string) => ipcRenderer.invoke('get-audio-file', filename),

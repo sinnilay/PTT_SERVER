@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import mysql from 'mysql2/promise';
 //import * as dgram from 'dgram';
 import { fileURLToPath } from 'url';
-import { sendcannectreq, udplogin, sendAudioChunk } from './udplogin';
+import { sendcannectreq, udplogin, sendAudioChunk, sendGpsData } from './udplogin';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const OpusScript = require('opusscript');
@@ -58,7 +58,7 @@ ipcMain.handle('udp-login', async (event, args) => {
   const data: any = await udplogin(args);
   // console.log("user is now logged In sucessfully with credentials",args);
   //console.log(data);
-  const cannect_req = await sendcannectreq(data.payload.port)
+  const cannect_req = await sendcannectreq(data.payload.port, ip);
   return data;
 
 });
@@ -84,6 +84,18 @@ ipcMain.on('ptt-data', (_event, data: ArrayBuffer) => {
   }
 });
 
+ipcMain.on('gps-data', (_event, data: any) => {
+  //const pcmBuffer = Buffer.from(data);
+  try {
+    //const opusBuffer = opusEncoder.encode(pcmBuffer, 960);
+    const { latitude, longitude } = data;
+    let datastring = latitude + "," + longitude;
+    const dataBuffer = Buffer.from(datastring, 'utf8');
+    sendGpsData(0x25, 0, dataBuffer);
+  } catch (err) {
+    console.error("Ospus encoding error:", err);
+  }
+});
 ipcMain.on('ptt-stop', () => {
   console.log("PTT Stopped");
   sendAudioChunk(0x00, pttSeqNo, Buffer.alloc(0));

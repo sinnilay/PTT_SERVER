@@ -7,6 +7,8 @@ declare global {
       removeConnectionStatusListener: () => void;
       startPtt: (targetUser: string) => void;
       sendPttData: (data: ArrayBuffer) => void;
+      //latitude,longitude
+      sendGpsData: (data: {latitude:string,longitude:string}) => void;
       stopPtt: () => void;
       getRecordings: (dateString: string) => Promise<any[]>;
       getAudioFile: (filename: string) => Promise<ArrayBuffer>;

@@ -2,15 +2,18 @@
 //Console.WriteLine("Hello, World!");
 
 using System;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
+using System.Net.WebSockets;
+using System.Text;
 using udp_learning;
 class Program
 {
     public static ConcurrentDictionary<string, User> ActiveUsers = new ConcurrentDictionary<string, User>();
     public static String pass;
+    public static Timer liveTimer;
     static void Main(string[] args)
     {
 
@@ -35,7 +38,9 @@ class Program
             }
         }
         udpprocess udp = new udpprocess(pass:pass);
-       // readAppUsersFromDatabase();
+        Websocket.init();
+        InitLiveStatusTimer();
+        // readAppUsersFromDatabase();
         Console.ReadLine();
 
         //udp.init();
@@ -52,7 +57,54 @@ class Program
 
 
     }
+    private static void InitLiveStatusTimer()
+    {
+        liveTimer = new Timer(LiveStatusCallback, null, 0, 1000);
+    }
+    //private static void LiveStatusCallback(object state)
+    //{
+    //    foreach(WebSocket client in Websocket.clients)
+    //    {
+    //        byte[] message = Encoding.UTF8.GetBytes("sending via the websocket");
 
+    //        await client.SendAsync(
+    //            new ArraySegment<byte>(message),
+    //            WebSocketMessageType.Text,
+    //            true,
+    //            CancellationToken.None
+    //        );
+    //    }
+    //}
+
+    private static async void LiveStatusCallback(object state)
+    {
+        if(Websocket.clients.Count == 0)
+        {
+            Console.WriteLine("NO WEBSOCKET CLIENTS AVAILBLE ..");
+            return;
+        }
+        try {
+            foreach (WebSocket client in Websocket.clients)
+            {
+                if (client.State == WebSocketState.Open)
+                {
+                    string datastring = Pttmanager.GetLiveUsersDataString();
+                    byte[] message = Encoding.UTF8.GetBytes(datastring);
+
+                    await client.SendAsync(
+                        new ArraySegment<byte>(message),
+                        WebSocketMessageType.Text,
+                        true,
+                        CancellationToken.None
+                    );
+                }
+            }
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine("issue", ex);
+        }
+    }
     public static void readAppUsersFromDatabase()
     {
         string connStr = $"server=localhost;database=pttusers;uid=root;pwd={pass};";

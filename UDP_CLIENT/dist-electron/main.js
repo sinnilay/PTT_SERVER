@@ -47,6 +47,7 @@ var status = { isconnected: false };
 var resetTimer = null;
 var activeClient = null;
 var activePort = null;
+var activeIp = null;
 function updateConnectionStatus() {
 	status.isconnected = true;
 	console.log("CONNECTED ->", status.isconnected);
@@ -138,17 +139,18 @@ function udplogin(logindata) {
 		});
 	});
 }
-function sendcannectreq(port) {
+function sendcannectreq(port, ip) {
 	return new Promise((resolve) => {
 		const client = dgram.createSocket("udp4");
 		activeClient = client;
 		activePort = port;
+		activeIp = ip;
 		let packettoSend = UdpPacket({
 			cmd: 129,
 			seqno: 1,
 			data: Buffer.from(" ", "utf8")
 		});
-		client.send(packettoSend, port, "127.0.0.1", (err) => {});
+		client.send(packettoSend, port, ip, (err) => {});
 		let packet_count = 0;
 		client.on("message", (msg, info) => {
 			let S_packet = ParsePacket(msg);
@@ -180,7 +182,7 @@ function sendcannectreq(port) {
 					seqno: 1,
 					data: Buffer.from(" ", "utf8")
 				});
-				client.send(packetsend, port, "127.0.0.1", (err) => {
+				client.send(packetsend, port, ip, (err) => {
 					if (err) console.log("error sending the data");
 				});
 			}
@@ -188,7 +190,7 @@ function sendcannectreq(port) {
 	});
 }
 function sendAudioChunk(cmd, seqno, dataBuffer) {
-	if (!activeClient || !activePort) {
+	if (!activeClient || !activePort || !activeIp) {
 		console.warn("Attempted to send audio chunk but UDP client is not connected.");
 		return;
 	}
@@ -197,7 +199,21 @@ function sendAudioChunk(cmd, seqno, dataBuffer) {
 		seqno,
 		data: dataBuffer
 	});
-	activeClient.send(packetToSend, activePort, "127.0.0.1", (err) => {
+	activeClient.send(packetToSend, activePort, activeIp, (err) => {
+		if (err) console.error("Error sending audio chunk:", err);
+	});
+}
+function sendGpsData(cmd, seqno, dataBuffer) {
+	if (!activeClient || !activePort || !activeIp) {
+		console.warn("Attempted to send audio chunk but UDP client is not connected.");
+		return;
+	}
+	const packetToSend = UdpPacket({
+		cmd,
+		seqno,
+		data: dataBuffer
+	});
+	activeClient.send(packetToSend, activePort, activeIp, (err) => {
 		if (err) console.error("Error sending audio chunk:", err);
 	});
 }
@@ -235,7 +251,7 @@ ipcMain.handle("udp-login", async (event, args) => {
 	const { ip, port, username, password } = args;
 	console.log(ip, port, username, password);
 	const data = await udplogin(args);
-	await sendcannectreq(data.payload.port);
+	await sendcannectreq(data.payload.port, ip);
 	return data;
 });
 var opusEncoder = new OpusScript(16e3, 1, OpusScript.Application.AUDIO);
@@ -253,6 +269,15 @@ ipcMain.on("ptt-data", (_event, data) => {
 		sendAudioChunk(1, pttSeqNo++, opusBuffer);
 	} catch (err) {
 		console.error("Opus encoding error:", err);
+	}
+});
+ipcMain.on("gps-data", (_event, data) => {
+	try {
+		const { latitude, longitude } = data;
+		let datastring = latitude + "," + longitude;
+		sendGpsData(37, 0, Buffer.from(datastring, "utf8"));
+	} catch (err) {
+		console.error("Ospus encoding error:", err);
 	}
 });
 ipcMain.on("ptt-stop", () => {
